@@ -290,7 +290,8 @@ pub fn format_video_info(info : VideoInfo, max_desc? : Int = 2000) -> String {
   )
   buf.write_string("is_live\t\{info.is_live}\nis_short\t\{info.is_short}\n")
   if !info.keywords.is_empty() {
-    buf.write_string("keywords\t\{info.keywords.to_json().stringify()}\n")
+    let kw_json = Json::array(info.keywords.map(fn(s) { Json::string(s) })).stringify()
+    buf.write_string("keywords\t\{kw_json}\n")
   }
   if !info.captions.is_empty() {
     let manual : Array[String] = []
