@@ -1,0 +1,7 @@
+import {
+  "hiroyannnn/ytctx" @lib,
+  "hiroyannnn/ytctx/net",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

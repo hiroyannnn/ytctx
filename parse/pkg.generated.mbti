@@ -1,0 +1,99 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hiroyannnn/ytctx/parse"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decode_xml_entities(String) -> String
+
+pub fn extract_channel_id_from_html(String) -> String?
+
+pub fn extract_json_after_marker(String, String) -> String?
+
+pub fn format_analytics_report(String, String, String, String) -> Result[String, String]
+
+pub fn format_channel_feed(ChannelFeed, limit? : Int, shorts_only? : Bool) -> String
+
+pub fn format_timestamp_ms(Int) -> String
+
+pub fn format_transcript(String, CaptionTrack, Array[TranscriptCue], plain? : Bool, max_chars? : Int) -> String
+
+pub fn format_video_info(VideoInfo, max_desc? : Int) -> String
+
+pub fn parse_channel_feed_xml(String) -> ChannelFeed?
+
+pub fn parse_chapters_from_description(String) -> Array[Chapter]
+
+pub fn parse_data_api_channel_id(String) -> String?
+
+pub fn parse_data_api_video(String) -> VideoInfo?
+
+pub fn parse_oembed_json(String, String) -> VideoInfo?
+
+pub fn parse_token_file_json(String) -> String?
+
+pub fn parse_transcript_xml(String) -> Array[TranscriptCue]
+
+pub fn parse_watch_html(String, String) -> VideoInfo?
+
+pub fn select_caption_track(Array[CaptionTrack], Array[String]) -> CaptionTrack?
+
+// Errors
+
+// Types and methods
+pub(all) struct CaptionTrack {
+  lang_code : String
+  name : String
+  base_url : String
+  is_auto : Bool
+} derive(Eq, @debug.Debug)
+
+pub(all) struct ChannelFeed {
+  channel_id : String
+  channel_title : String
+  videos : Array[FeedVideo]
+} derive(Eq, @debug.Debug)
+
+pub(all) struct Chapter {
+  timestamp : String
+  title : String
+} derive(Eq, @debug.Debug)
+
+pub(all) struct FeedVideo {
+  video_id : String
+  title : String
+  published : String
+  views : String
+  likes : String
+  link : String
+  is_short : Bool
+} derive(Eq, @debug.Debug)
+
+pub(all) struct TranscriptCue {
+  start_ms : Int
+  dur_ms : Int
+  text : String
+} derive(Eq, @debug.Debug)
+
+pub(all) struct VideoInfo {
+  video_id : String
+  title : String
+  channel : String
+  channel_id : String
+  publish_date : String
+  duration_sec : Int
+  views : String
+  likes : String
+  is_live : Bool
+  is_short : Bool
+  keywords : Array[String]
+  description : String
+  chapters : Array[Chapter]
+  captions : Array[CaptionTrack]
+} derive(Eq, @debug.Debug)
+
+// Type aliases
+
+// Traits

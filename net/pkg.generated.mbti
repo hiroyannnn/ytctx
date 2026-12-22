@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hiroyannnn/ytctx/net"
+
+// Values
+pub fn exit_process(Int) -> Unit
+
+pub fn http_get(String, headers? : Array[String], timeout_sec? : Int) -> HttpResponse
+
+pub fn read_file_to_string(String) -> String?
+
+pub fn url_encode(String) -> String
+
+pub fn utc_date_days_ago(Int) -> String
+
+pub fn write_stderr(String) -> Unit
+
+// Errors
+
+// Types and methods
+pub(all) struct HttpResponse {
+  status : Int
+  body : String
+}
+
+// Type aliases
+
+// Traits
