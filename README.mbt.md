@@ -84,6 +84,17 @@ Prefer a 3-line inline snippet in `AGENTS.md` over registering a separate `SKILL
 
 ---
 
+## Live Payload Reduction (Public Endpoints)
+
+Measured against public Google Developers YouTube pages (zero auth):
+
+| Operation | Raw Payload | Browser AXTree (typical) | `ytctx` Output | Reduction |
+|---|---:|---:|---:|---:|
+| `ytctx video <id> --max-desc 400` (title, stats, 19 chapters, 22 caption summary, desc) | 1,687 KB HTML | ~25–33 KB | **1.67 KB** | **-99.9% vs HTML / -94% vs browser** |
+| `ytctx channel @GoogleDevelopers --limit 10` (latest videos + Shorts TSV) | 33.9 KB Atom XML | ~25–30 KB | **0.98 KB** | **-97.1% vs XML / -96% vs browser** |
+
+---
+
 ## Development
 
 ```sh
