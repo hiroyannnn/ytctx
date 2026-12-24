@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            target: darwin-arm64
+          - os: ubuntu-latest
+            target: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install libcurl runtime (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libcurl4
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Run native tests
+        run: moon test --target native
+
+      - name: Build native release binary
+        run: moon build --target native --release
+
+      - name: Package tarball
+        run: |
+          mkdir -p dist
+          cp _build/native/release/build/cmd/main/main.exe dist/ytctx
+          chmod +x dist/ytctx
+          tar -czf "ytctx-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" -C dist ytctx
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytctx-${{ matrix.target }}
+          path: ytctx-*.tar.gz
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: artifacts
+        run: sha256sum *.tar.gz > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" artifacts/* \
+            --title "ytctx ${GITHUB_REF_NAME}" \
+            --generate-notes
