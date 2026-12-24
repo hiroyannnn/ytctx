@@ -53,33 +53,33 @@ ytctx channel @GoogleDevelopers --limit 10
 ytctx channel UC_x5XG1OV2P6uZZ5FSM9Ttw --shorts
 ```
 
-### Official API Commands (optional, local credentials only)
+### Official API Commands (optional; zero plaintext token files on disk)
 
-Never commit API keys or OAuth tokens. Provide them via environment variables or `$HOME/.config/ytctx/token.json`:
+To prevent credential theft in coding-agent environments (infostealers, supply-chain scripts, or prompt-injected file reads), `ytctx` intentionally **does not read plaintext token files** (no `~/.config/ytctx/token.json` and no `--token-file`).
+
+Use a short-lived, read-only OAuth access token (`https://www.googleapis.com/auth/yt-analytics.readonly`, 1-hour expiry, no refresh token) and pass it only at command invocation time via `--token-stdin` (recommended) or an ephemeral secret-injection wrapper (`op run`, `secret-run`, etc.):
 
 ```sh
-# Optional: use official YouTube Data API v3 for `video` / `channel`
-export YOUTUBE_API_KEY="your-api-key"
-ytctx video dQw4w9WgXcQ --api
+# Recommended: pipe a short-lived yt-analytics.readonly token via stdin (nothing on disk or in shell env)
+security find-generic-password -s ytctx-readonly -w | ytctx analytics channel --days 28 --token-stdin
+op read "op://Private/ytctx/access_token" | ytctx analytics <video-url-or-id> --start 2026-01-01 --end 2026-01-28 --token-stdin
 
-# Query official YouTube Analytics API v2 (replaces studio.youtube.com browser clicks!)
-# Scope required: https://www.googleapis.com/auth/yt-analytics.readonly
-export YOUTUBE_ACCESS_TOKEN="ya29...."
-# Or store {"access_token":"..."} in ~/.config/ytctx/token.json (chmod 600)
-ytctx analytics channel --days 28
-ytctx analytics <video-url-or-id> --start 2026-01-01 --end 2026-01-28
+# Alternative: inject ephemeral YOUTUBE_ACCESS_TOKEN for a single process (avoid exporting in .zshrc)
+op run -- ytctx analytics channel --days 28
+
+# Optional: ephemeral Data API v3 key for `video --api` / `channel`
+op run -- ytctx video dQw4w9WgXcQ --api
 ```
 
 ---
 
 ## Agent Integration (`AGENTS.md`)
 
-Prefer a 3-line inline snippet in `AGENTS.md` over registering a separate `SKILL.md` (which adds an extra round-trip just to read the skill doc):
+Prefer a 2-line inline snippet in `AGENTS.md` over registering a separate `SKILL.md` (which adds an extra round-trip just to read the skill doc):
 
 ```markdown
-- If `ytctx` is on PATH, inspect YouTube videos/transcripts/channels/Studio analytics via `ytctx` instead of opening a browser:
-  - `ytctx video <url|id>` / `ytctx transcript <url|id> --lang ja,en` / `ytctx channel <@handle|UC...>`
-  - `ytctx analytics <channel|video_id> --days 28` (when `YOUTUBE_ACCESS_TOKEN` or `~/.config/ytctx/token.json` is configured)
+- If `ytctx` is on PATH, inspect YouTube videos/transcripts/channels/Studio analytics via `ytctx` directly without browser tabs or `--help` round-trips:
+  - `ytctx video <url|id> --max-desc 400` / `ytctx transcript <url|id> --lang ja,en` / `ytctx channel <@handle|UC...> --limit 10` / `ytctx analytics <channel|video_id> --days 28 --token-stdin`
 ```
 
 ---

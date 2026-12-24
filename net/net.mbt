@@ -23,6 +23,10 @@ extern "C" fn c_http_get(
 extern "C" fn c_read_file(path : Bytes, out_ok : FixedArray[Int]) -> Bytes = "ytctx_read_file"
 
 ///|
+#borrow(out_ok)
+extern "C" fn c_read_stdin_secret(out_ok : FixedArray[Int]) -> Bytes = "ytctx_read_stdin_secret"
+
+///|
 #borrow(data)
 extern "C" fn c_write_stderr(data : Bytes, len : Int) -> Unit = "ytctx_write_stderr"
 
@@ -79,6 +83,18 @@ pub fn http_get(
 pub fn read_file_to_string(path : String) -> String? {
   let ok : FixedArray[Int] = [0]
   let raw = c_read_file(to_cstr(path), ok)
+  if ok[0] != 0 {
+    Some(@utf8.decode_lossy(raw))
+  } else {
+    None
+  }
+}
+
+///|
+/// Read a bounded secret (<= 8 KiB) from stdin (e.g. piped from Keychain / 1Password CLI).
+pub fn read_stdin_secret() -> String? {
+  let ok : FixedArray[Int] = [0]
+  let raw = c_read_stdin_secret(ok)
   if ok[0] != 0 {
     Some(@utf8.decode_lossy(raw))
   } else {

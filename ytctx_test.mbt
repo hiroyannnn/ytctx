@@ -2,7 +2,7 @@
 test "run_cli version, help, and argument validation" {
   let (c1, o1) = @ytctx.run_cli(["version"])
   assert_eq(c1, 0)
-  assert_true(o1.contains("ytctx 0.1.0"))
+  assert_true(o1.contains("ytctx 0.1.1"))
 
   let (c2, o2) = @ytctx.run_cli(["help"])
   assert_eq(c2, 0)
@@ -27,7 +27,24 @@ test "run_cli version, help, and argument validation" {
     "analytics", "--token-file", "/tmp/ytctx_missing_token_file_xyz.json",
   ])
   assert_eq(e5, 2)
-  assert_true(o5.contains("YOUTUBE_ACCESS_TOKEN"))
+  assert_true(o5.contains("--token-stdin"))
+  assert_true(o5.contains("plaintext"))
+}
+
+///|
+test "parse_oauth_token_input handles raw token, JSON token, and rejects injection" {
+  assert_eq(
+    @ytctx.parse_oauth_token_input("ya29.test-token_123\r\n"),
+    Some("ya29.test-token_123"),
+  )
+  assert_eq(
+    @ytctx.parse_oauth_token_input("{\"access_token\":\"ya29.json-token\"}\n"),
+    Some("ya29.json-token"),
+  )
+  assert_eq(@ytctx.parse_oauth_token_input(""), None)
+  assert_eq(@ytctx.parse_oauth_token_input("   \n"), None)
+  assert_eq(@ytctx.parse_oauth_token_input("ya29.a\nX-Evil: 1"), None)
+  assert_eq(@ytctx.parse_oauth_token_input("ya29.a b"), None)
 }
 
 ///|

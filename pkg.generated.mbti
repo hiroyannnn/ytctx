@@ -2,6 +2,8 @@
 package "hiroyannnn/ytctx"
 
 // Values
+pub fn parse_oauth_token_input(String) -> String?
+
 pub fn run_cli(Array[String]) -> (Int, String)
 
 pub fn usage_text() -> String

@@ -1,10 +1,10 @@
 ///|
-pub let version : String = "0.1.0"
+pub let version : String = "0.1.1"
 
 ///|
 pub fn usage_text() -> String {
   let s =
-    #|ytctx v0.1.0 - Token-efficient YouTube CLI for coding agents (MoonBit)
+    #|ytctx v0.1.1 - Token-efficient YouTube CLI for coding agents (MoonBit)
     #|
     #|Usage:
     #|  ytctx <url|id|@handle>   Auto-dispatch (video URL/ID -> video, @handle/UC... -> channel)
@@ -16,14 +16,16 @@ pub fn usage_text() -> String {
     #|  ytctx channel <ref>      [--limit N] [--shorts]
     #|                           Fetch channel latest videos/Shorts via official Atom feed as TSV
     #|  ytctx analytics <target> [--days N] [--start YYYY-MM-DD] [--end YYYY-MM-DD]
-    #|                           [--metrics LIST] [--dimensions LIST] [--token-file PATH]
+    #|                           [--metrics LIST] [--dimensions LIST] [--token-stdin]
     #|                           Query official YouTube Analytics API v2 (target: channel or video URL/ID)
     #|  ytctx version | help
     #|
-    #|Env:
-    #|  YOUTUBE_API_KEY          Optional: use official YouTube Data API v3 for `video` / `channel`
-    #|  YOUTUBE_ACCESS_TOKEN     Optional: OAuth bearer token for `analytics`
-    #|                           (fallback: $HOME/.config/ytctx/token.json with {"access_token":"..."})
+    #|Auth (analytics only; no plaintext token files on disk):
+    #|  --token-stdin            Recommended: pipe a short-lived yt-analytics.readonly token via stdin
+    #|                           (e.g. from macOS Keychain or `op read`)
+    #|  YOUTUBE_ACCESS_TOKEN     Optional: ephemeral per-command OAuth bearer token
+    #|                           (inject at runtime via `op run` / `secret-run`; avoid shell export)
+    #|  YOUTUBE_API_KEY          Optional: ephemeral Data API v3 key for `video --api` / `channel`
     #|
   s
 }
@@ -543,38 +545,39 @@ fn run_channel(args : Array[String]) -> (Int, String) {
 }
 
 ///|
-fn load_oauth_token(explicit_token_file : String) -> String? {
-  if !explicit_token_file.is_empty() {
-    match @net.read_file_to_string(explicit_token_file) {
-      Some(txt) =>
-        match @parse.parse_token_file_json(txt) {
-          Some(t) =>
-            if is_valid_bearer_token(t) {
-              return Some(t)
-            } else {
-              return None
-            }
-          None => return None
-        }
+/// Parse and validate an OAuth bearer token supplied via `--token-stdin` or `YOUTUBE_ACCESS_TOKEN`.
+/// Accepts either a raw token (trimmed of leading/trailing ASCII whitespace) or a JSON object
+/// containing `{"access_token":"..."}`, and rejects embedded whitespace/control characters.
+pub fn parse_oauth_token_input(raw : String) -> String? {
+  let trimmed = raw.trim().to_owned()
+  if trimmed.is_empty() {
+    return None
+  }
+  let candidate = if trimmed.has_prefix("{") {
+    match @parse.parse_token_file_json(trimmed) {
+      Some(t) => t
+      None => return None
+    }
+  } else {
+    trimmed
+  }
+  if is_valid_bearer_token(candidate) {
+    Some(candidate)
+  } else {
+    None
+  }
+}
+
+///|
+fn load_oauth_token(token_from_stdin : Bool) -> String? {
+  if token_from_stdin {
+    match @net.read_stdin_secret() {
+      Some(txt) => return parse_oauth_token_input(txt)
       None => return None
     }
   }
   match @env.get_env_var("YOUTUBE_ACCESS_TOKEN") {
-    Some(t) => if is_valid_bearer_token(t) { return Some(t) }
-    None => ()
-  }
-  match @env.get_env_var("HOME") {
-    Some(home) => {
-      let path = "\{home}/.config/ytctx/token.json"
-      match @net.read_file_to_string(path) {
-        Some(txt) =>
-          match @parse.parse_token_file_json(txt) {
-            Some(t) => if is_valid_bearer_token(t) { Some(t) } else { None }
-            None => None
-          }
-        None => None
-      }
-    }
+    Some(t) => if is_valid_bearer_token(t) { Some(t) } else { None }
     None => None
   }
 }
@@ -587,7 +590,7 @@ fn run_analytics(args : Array[String]) -> (Int, String) {
   let mut end_date = ""
   let mut metrics = "views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,subscribersGained"
   let mut dimensions = "day"
-  let mut token_file = ""
+  let mut token_from_stdin = false
   let mut end_of_flags = false
 
   let mut i = 0
@@ -658,13 +661,11 @@ fn run_analytics(args : Array[String]) -> (Int, String) {
         i += 1
         dimensions = args[i]
       }
-      "--token-file" => {
-        if i + 1 >= args.length() {
-          return (2, "error: --token-file requires a file path\n")
-        }
-        i += 1
-        token_file = args[i]
-      }
+      "--token-stdin" => token_from_stdin = true
+      "--token-file" =>
+        return (
+          2, "error: --token-file is not supported (avoid storing plaintext OAuth tokens on disk).\nPipe a short-lived yt-analytics.readonly token via --token-stdin or inject ephemeral YOUTUBE_ACCESS_TOKEN at runtime.\n",
+        )
       _ =>
         if a.has_prefix("-") && !@urlid.is_valid_video_id(a) {
           return (2, "error: unknown flag for analytics: \{a}\n")
@@ -699,11 +700,11 @@ fn run_analytics(args : Array[String]) -> (Int, String) {
     )
   }
 
-  let token = match load_oauth_token(token_file) {
+  let token = match load_oauth_token(token_from_stdin) {
     Some(t) => t
     None =>
       return (
-        2, "error: YouTube Analytics API requires a valid OAuth access token.\nSet YOUTUBE_ACCESS_TOKEN or save {\"access_token\":\"...\"} to $HOME/.config/ytctx/token.json (scope: https://www.googleapis.com/auth/yt-analytics.readonly).\n",
+        2, "error: YouTube Analytics API requires a valid OAuth access token (scope: https://www.googleapis.com/auth/yt-analytics.readonly).\nPass a short-lived token via --token-stdin (e.g. from Keychain or `op read`) or ephemeral runtime-injected YOUTUBE_ACCESS_TOKEN.\n",
       )
   }
 

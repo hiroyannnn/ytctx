@@ -10,6 +10,7 @@
 
 #define YTCTX_MAX_HTTP_BYTES (16L * 1024L * 1024L)
 #define YTCTX_MAX_FILE_BYTES (16L * 1024L * 1024L)
+#define YTCTX_MAX_TOKEN_BYTES 8192
 
 /* Stable libcurl ABI constants (identical across libcurl 7.x / 8.x on macOS & Linux) */
 #define YT_CURLOPT_WRITEDATA          10001
@@ -198,7 +199,7 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t ytctx_http_get(
       g_curl.easy_setopt(curl, YT_CURLOPT_FOLLOWLOCATION, 1L) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_MAXREDIRS, 5L) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_ACCEPT_ENCODING, "") != 0 ||
-      g_curl.easy_setopt(curl, YT_CURLOPT_USERAGENT, "ytctx/0.1.0 (https://github.com/hiroyannnn/ytctx)") != 0 ||
+      g_curl.easy_setopt(curl, YT_CURLOPT_USERAGENT, "ytctx/0.1.1 (https://github.com/hiroyannnn/ytctx)") != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_TIMEOUT, (long)(timeout_sec > 0 ? timeout_sec : 20)) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_CONNECTTIMEOUT, 10L) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_WRITEFUNCTION, ytctx_write_cb) != 0 ||
@@ -284,6 +285,29 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t ytctx_read_file(moonbit_bytes_t path, int *ou
   fclose(f);
   *out_ok = 1;
   return buf;
+}
+
+MOONBIT_FFI_EXPORT moonbit_bytes_t ytctx_read_stdin_secret(int *out_ok) {
+  unsigned char tmp[YTCTX_MAX_TOKEN_BYTES + 1];
+  size_t total = 0;
+  while (total <= (size_t)YTCTX_MAX_TOKEN_BYTES) {
+    size_t want = (size_t)YTCTX_MAX_TOKEN_BYTES + 1 - total;
+    size_t n = fread(tmp + total, 1, want, stdin);
+    total += n;
+    if (n == 0) break;
+  }
+  if (ferror(stdin) || total == 0 || total > (size_t)YTCTX_MAX_TOKEN_BYTES) {
+    volatile unsigned char *vp = tmp;
+    for (size_t i = 0; i < sizeof(tmp); i++) vp[i] = 0;
+    *out_ok = 0;
+    return moonbit_make_bytes(0, 0);
+  }
+  moonbit_bytes_t res = moonbit_make_bytes((int32_t)total, 0);
+  memcpy(res, tmp, total);
+  volatile unsigned char *vp = tmp;
+  for (size_t i = 0; i < sizeof(tmp); i++) vp[i] = 0;
+  *out_ok = 1;
+  return res;
 }
 
 MOONBIT_FFI_EXPORT void ytctx_write_stderr(moonbit_bytes_t data, int len) {

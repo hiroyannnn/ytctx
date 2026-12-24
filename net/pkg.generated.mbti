@@ -8,6 +8,8 @@ pub fn http_get(String, headers? : Array[String], timeout_sec? : Int) -> HttpRes
 
 pub fn read_file_to_string(String) -> String?
 
+pub fn read_stdin_secret() -> String?
+
 pub fn url_encode(String) -> String
 
 pub fn utc_date_days_ago(Int) -> String
