@@ -66,3 +66,13 @@ test "net http_get rejects non-https URLs and header injection" {
   let r3 = @net.http_get("https://www.youtube.com/", headers=["X-A: 1\nX-B: 2"])
   assert_eq(r3.status, -106)
 }
+
+///|
+test "run_cli accepts subcommand --help" {
+  let (c1, o1) = @ytctx.run_cli(["channel", "--help"])
+  assert_eq(c1, 0)
+  assert_true(o1.contains("ytctx channel"))
+  let (c2, o2) = @ytctx.run_cli(["video", "--help"])
+  assert_eq(c2, 0)
+  assert_true(o2.contains("ytctx video"))
+}

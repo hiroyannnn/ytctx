@@ -221,6 +221,7 @@ fn run_video(args : Array[String]) -> (Int, String) {
       continue
     }
     match a {
+      "-h" | "--help" => return (0, usage_text())
       "--" => end_of_flags = true
       "--api" => force_api = true
       "--max-desc" => {
@@ -294,6 +295,7 @@ fn run_transcript(args : Array[String]) -> (Int, String) {
       continue
     }
     match a {
+      "-h" | "--help" => return (0, usage_text())
       "--" => end_of_flags = true
       "--plain" => plain = true
       "--list-langs" => list_langs = true
@@ -488,6 +490,7 @@ fn run_channel(args : Array[String]) -> (Int, String) {
   while i < args.length() {
     let a = args[i]
     match a {
+      "-h" | "--help" => return (0, usage_text())
       "--shorts" => shorts_only = true
       "--limit" | "-n" => {
         if i + 1 >= args.length() {
@@ -596,6 +599,7 @@ fn run_analytics(args : Array[String]) -> (Int, String) {
       continue
     }
     match a {
+      "-h" | "--help" => return (0, usage_text())
       "--" => end_of_flags = true
       "--days" => {
         if i + 1 >= args.length() {
