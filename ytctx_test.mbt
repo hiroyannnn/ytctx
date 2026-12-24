@@ -2,7 +2,7 @@
 test "run_cli version, help, and argument validation" {
   let (c1, o1) = @ytctx.run_cli(["version"])
   assert_eq(c1, 0)
-  assert_true(o1.contains("ytctx 0.1.1"))
+  assert_true(o1.contains("ytctx 0.1.2"))
 
   let (c2, o2) = @ytctx.run_cli(["help"])
   assert_eq(c2, 0)
@@ -45,6 +45,12 @@ test "parse_oauth_token_input handles raw token, JSON token, and rejects injecti
   assert_eq(@ytctx.parse_oauth_token_input("   \n"), None)
   assert_eq(@ytctx.parse_oauth_token_input("ya29.a\nX-Evil: 1"), None)
   assert_eq(@ytctx.parse_oauth_token_input("ya29.a b"), None)
+}
+
+///|
+test "sanitize_untrusted_text strips ANSI escapes, Bidi overrides, and Unicode Tag chars" {
+  let dirty = "hello\u{001B}[31m world\u{001B}[0m\t\u{202E}bidi\u{E0001}\u{E0041}\n🎶\u{001B}]52;c;abc\u{0007}ok"
+  assert_eq(@ytctx.sanitize_untrusted_text(dirty), "hello world\tbidi\n🎶ok")
 }
 
 ///|

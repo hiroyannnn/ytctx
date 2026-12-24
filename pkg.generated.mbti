@@ -6,6 +6,8 @@ pub fn parse_oauth_token_input(String) -> String?
 
 pub fn run_cli(Array[String]) -> (Int, String)
 
+pub fn sanitize_untrusted_text(String) -> String
+
 pub fn usage_text() -> String
 
 pub let version : String

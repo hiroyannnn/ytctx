@@ -56,9 +56,9 @@ static int ytctx_load_curl(void) {
   if (g_curl.loaded) return 1;
   static const char *candidates[] = {
 #ifdef __APPLE__
+    "/usr/lib/libcurl.4.dylib",
     "libcurl.4.dylib",
     "libcurl.dylib",
-    "/usr/lib/libcurl.4.dylib",
 #else
     "libcurl.so.4",
     "libcurl.so",
@@ -139,6 +139,7 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t ytctx_http_get(
     moonbit_bytes_t url,
     moonbit_bytes_t headers_lf,
     int timeout_sec,
+    int follow_redirects,
     int *out_status) {
   if (!ytctx_load_curl()) {
     *out_status = -100;
@@ -196,10 +197,10 @@ MOONBIT_FFI_EXPORT moonbit_bytes_t ytctx_http_get(
   }
 
   if (g_curl.easy_setopt(curl, YT_CURLOPT_URL, (const char *)url) != 0 ||
-      g_curl.easy_setopt(curl, YT_CURLOPT_FOLLOWLOCATION, 1L) != 0 ||
-      g_curl.easy_setopt(curl, YT_CURLOPT_MAXREDIRS, 5L) != 0 ||
+      g_curl.easy_setopt(curl, YT_CURLOPT_FOLLOWLOCATION, follow_redirects ? 1L : 0L) != 0 ||
+      g_curl.easy_setopt(curl, YT_CURLOPT_MAXREDIRS, follow_redirects ? 5L : 0L) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_ACCEPT_ENCODING, "") != 0 ||
-      g_curl.easy_setopt(curl, YT_CURLOPT_USERAGENT, "ytctx/0.1.1 (https://github.com/hiroyannnn/ytctx)") != 0 ||
+      g_curl.easy_setopt(curl, YT_CURLOPT_USERAGENT, "ytctx/0.1.2 (https://github.com/hiroyannnn/ytctx)") != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_TIMEOUT, (long)(timeout_sec > 0 ? timeout_sec : 20)) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_CONNECTTIMEOUT, 10L) != 0 ||
       g_curl.easy_setopt(curl, YT_CURLOPT_WRITEFUNCTION, ytctx_write_cb) != 0 ||

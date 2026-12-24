@@ -4,7 +4,7 @@ package "hiroyannnn/ytctx/net"
 // Values
 pub fn exit_process(Int) -> Unit
 
-pub fn http_get(String, headers? : Array[String], timeout_sec? : Int) -> HttpResponse
+pub fn http_get(String, headers? : Array[String], timeout_sec? : Int, follow_redirects? : Bool) -> HttpResponse
 
 pub fn read_file_to_string(String) -> String?
 

@@ -15,6 +15,7 @@ extern "C" fn c_http_get(
   url : Bytes,
   headers_lf : Bytes,
   timeout_sec : Int,
+  follow_redirects : Int,
   out_status : FixedArray[Int],
 ) -> Bytes = "ytctx_http_get"
 
@@ -55,6 +56,7 @@ pub fn http_get(
   url : String,
   headers? : Array[String] = [],
   timeout_sec? : Int = 20,
+  follow_redirects? : Bool = false,
 ) -> HttpResponse {
   if !url.has_prefix("https://") || has_header_ctl(url) {
     return { status: -105, body: "", }
@@ -74,6 +76,7 @@ pub fn http_get(
     to_cstr(url),
     to_cstr(hbuf.to_string()),
     timeout_sec,
+    if follow_redirects { 1 } else { 0 },
     status,
   )
   { status: status[0], body: @utf8.decode_lossy(raw), }

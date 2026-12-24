@@ -1,10 +1,10 @@
 ///|
-pub let version : String = "0.1.1"
+pub let version : String = "0.1.2"
 
 ///|
 pub fn usage_text() -> String {
   let s =
-    #|ytctx v0.1.1 - Token-efficient YouTube CLI for coding agents (MoonBit)
+    #|ytctx v0.1.2 - Token-efficient YouTube CLI for coding agents (MoonBit)
     #|
     #|Usage:
     #|  ytctx <url|id|@handle>   Auto-dispatch (video URL/ID -> video, @handle/UC... -> channel)
@@ -140,6 +140,75 @@ fn is_valid_bearer_token(tok : String) -> Bool {
     }
   }
   true
+}
+
+///|
+/// Strip ANSI/terminal escape sequences (CSI/OSC/bare ESC), C0/C1 control chars
+/// (keeping '\t' and '\n'), Bidi override/isolate chars, and Unicode Tag chars
+/// (U+E0000..U+E007F) from untrusted external content before emitting to stdout.
+pub fn sanitize_untrusted_text(s : String) -> String {
+  let chars = s.to_array()
+  let n = chars.length()
+  let buf = StringBuilder()
+  let mut i = 0
+  while i < n {
+    let ch = chars[i]
+    let c = ch.to_int()
+    if c == 0x1B {
+      if i + 1 < n {
+        let next = chars[i + 1].to_int()
+        if next == 0x5B {
+          i += 2
+          while i < n {
+            let b = chars[i].to_int()
+            i += 1
+            if b >= 0x40 && b <= 0x7E {
+              break
+            }
+          }
+          continue
+        } else if next == 0x5D {
+          i += 2
+          while i < n {
+            let b = chars[i].to_int()
+            if b == 0x07 {
+              i += 1
+              break
+            }
+            if b == 0x1B && i + 1 < n && chars[i + 1].to_int() == 0x5C {
+              i += 2
+              break
+            }
+            i += 1
+          }
+          continue
+        }
+      }
+      i += 1
+      continue
+    }
+    if ch == '\r' {
+      i += 1
+      continue
+    }
+    if ch == '\t' || ch == '\n' {
+      buf.write_char(ch)
+      i += 1
+      continue
+    }
+    let is_ctl = c < 0x20 || (c >= 0x7F && c <= 0x9F)
+    let is_bidi = c == 0x061C ||
+      c == 0x200E ||
+      c == 0x200F ||
+      (c >= 0x202A && c <= 0x202E) ||
+      (c >= 0x2066 && c <= 0x2069)
+    let is_tag = c >= 0xE0000 && c <= 0xE007F
+    if !is_ctl && !is_bidi && !is_tag {
+      buf.write_char(ch)
+    }
+    i += 1
+  }
+  buf.to_string()
 }
 
 ///|
@@ -453,7 +522,7 @@ fn resolve_channel_id(cref : @urlid.ChannelRef) -> Result[String, String] {
       }
       let h_enc = @net.url_encode(handle)
       let page_url = "https://www.youtube.com/@\{h_enc}"
-      let resp = @net.http_get(page_url)
+      let resp = @net.http_get(page_url, follow_redirects=true)
       if resp.status >= 200 && resp.status < 300 {
         match @parse.extract_channel_id_from_html(resp.body) {
           Some(id) => return Ok(id)
@@ -468,7 +537,7 @@ fn resolve_channel_id(cref : @urlid.ChannelRef) -> Result[String, String] {
       if !@urlid.is_allowed_youtube_url(u) {
         return Err("error: rejected non-YouTube channel URL\n")
       }
-      let resp = @net.http_get(u)
+      let resp = @net.http_get(u, follow_redirects=true)
       if resp.status >= 200 && resp.status < 300 {
         match @parse.extract_channel_id_from_html(resp.body) {
           Some(id) => return Ok(id)
@@ -759,7 +828,7 @@ pub fn run_cli(args : Array[String]) -> (Int, String) {
   for i = 1; i < args.length(); i = i + 1 {
     rest.push(args[i])
   }
-  match cmd {
+  let (code, output) = match cmd {
     "video" | "v" => run_video(rest)
     "transcript" | "tr" | "sub" => run_transcript(rest)
     "channel" | "ch" => run_channel(rest)
@@ -777,4 +846,5 @@ pub fn run_cli(args : Array[String]) -> (Int, String) {
           }
       }
   }
+  (code, sanitize_untrusted_text(output))
 }
